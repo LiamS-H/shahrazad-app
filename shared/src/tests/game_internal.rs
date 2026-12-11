@@ -1,6 +1,6 @@
 // rust analyzer gets angry no matter what
 #![allow(unused)]
-use crate::types::card::{ShahrazadCard, ShahrazadCardState, ShahrazadCardStateTransform, ShahrazadCounter};
+use crate::types::card::{ShahrazadCard, ShahrazadCardName, ShahrazadCardState, ShahrazadCardStateTransform, ShahrazadCounter};
 use crate::types::game::{CardImport, ShahrazadGameSettings};
 use crate::types::playmat::ShahrazadPlaymat;
 use crate::types::{action::ShahrazadAction, game::ShahrazadGame, playmat::ShahrazadPlayer};
@@ -110,4 +110,168 @@ fn mulligan_resets_state() {
         let card = game.cards.get(i).unwrap();
         assert_eq!(card.location, hand_id);
     }
+}
+
+#[test]
+fn delete_token_and_create_token() {
+    let mut game = ShahrazadGame::new(ShahrazadGameSettings {
+        commander: false,
+        free_mulligans: 0,
+        scry_rule: false,
+        starting_life: 20,
+    });
+
+    ShahrazadGame::apply_action(
+        ShahrazadAction::AddPlayer {
+            player_id: 0.into(),
+            player: ShahrazadPlayer {
+                display_name: "Test".into(),
+                ..Default::default()
+            },
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    let battlefield_id = game.playmats.get(0).unwrap().battlefield.clone();
+
+    // Create a non-token card (id 0)
+    ShahrazadGame::apply_action(
+        ShahrazadAction::ZoneImport {
+            zone: battlefield_id.clone(),
+            cards: vec![CardImport {
+                str: "Sol Ring".into(),
+                amount: Some(1),
+            }],
+            player_id: 0.into(),
+            token: false,
+            state: Default::default(),
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    // Create two tokens (ids 1, 2)
+    ShahrazadGame::apply_action(
+        ShahrazadAction::ZoneImport {
+            zone: battlefield_id.clone(),
+            cards: vec![CardImport {
+                str: "Treasure".into(),
+                amount: Some(2),
+            }],
+            player_id: 0.into(),
+            token: true,
+            state: Default::default(),
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    // Create another non-token card (id 3)
+    ShahrazadGame::apply_action(
+        ShahrazadAction::ZoneImport {
+            zone: battlefield_id.clone(),
+            cards: vec![CardImport {
+                str: "Island".into(),
+                amount: Some(1),
+            }],
+            player_id: 0.into(),
+            token: false,
+            state: Default::default(),
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    assert_eq!(game.card_count, 4);
+    assert_eq!(game.cards.len(), 4);
+
+    // Delete the first token (id 1)
+    ShahrazadGame::apply_action(
+        ShahrazadAction::DeleteToken {
+            cards: vec![1.into()],
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    assert_eq!(game.card_count, 3);
+    assert_eq!(game.cards.len(), 3);
+
+    // Create another token after deletion (previously panicked due to stale card_count)
+    ShahrazadGame::apply_action(
+        ShahrazadAction::ZoneImport {
+            zone: battlefield_id.clone(),
+            cards: vec![CardImport {
+                str: "Goblin".into(),
+                amount: Some(1),
+            }],
+            player_id: 0.into(),
+            token: true,
+            state: Default::default(),
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    assert_eq!(game.card_count, 4);
+    assert_eq!(game.cards.len(), 4);
+
+    let zone_cards = &game.zones.get(battlefield_id.0 as usize).unwrap().cards;
+    let names: Vec<ShahrazadCardName> = zone_cards
+        .iter()
+        .map(|id| game.cards.get(id.0 as usize).unwrap().card_name.clone())
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ShahrazadCardName::new("Sol Ring".into()),
+            ShahrazadCardName::new("Treasure".into()),
+            ShahrazadCardName::new("Island".into()),
+            ShahrazadCardName::new("Goblin".into()),
+        ]
+    );
+
+    // Delete both remaining tokens at once (ids 1 and 3) and create another token
+    ShahrazadGame::apply_action(
+        ShahrazadAction::DeleteToken {
+            cards: vec![3.into(), 1.into()],
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    assert_eq!(game.card_count, 2);
+    assert_eq!(game.cards.len(), 2);
+
+    ShahrazadGame::apply_action(
+        ShahrazadAction::ZoneImport {
+            zone: battlefield_id.clone(),
+            cards: vec![CardImport {
+                str: "Food".into(),
+                amount: Some(1),
+            }],
+            player_id: 0.into(),
+            token: true,
+            state: Default::default(),
+        },
+        &mut game,
+    )
+    .unwrap();
+
+    assert_eq!(game.card_count, 3);
+    assert_eq!(game.cards.len(), 3);
+    let zone_cards = &game.zones.get(battlefield_id.0 as usize).unwrap().cards;
+    let names: Vec<ShahrazadCardName> = zone_cards
+        .iter()
+        .map(|id| game.cards.get(id.0 as usize).unwrap().card_name.clone())
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ShahrazadCardName::new("Sol Ring".into()),
+            ShahrazadCardName::new("Island".into()),
+            ShahrazadCardName::new("Food".into()),
+        ]
+    );
 }

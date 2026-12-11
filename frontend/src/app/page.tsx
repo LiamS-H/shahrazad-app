@@ -61,19 +61,19 @@ export default function Home() {
                     {[
                         {
                             num: "0",
-                            title: "No Account",
-                            desc: "none needed.",
+                            title: "No Accounts",
                         },
-                        { num: "1", title: "Create", desc: "start a game." },
+                        {
+                            num: "1",
+                            title: "Make Lobby"
+                        },
                         {
                             num: "2",
-                            title: "Share",
-                            desc: "easy link sharing.",
+                            title: "Share Code",
                         },
                         {
                             num: "3",
-                            title: "Play",
-                            desc: "together, instantly!",
+                            title: "Play!",
                         },
                     ].map((s, i) => (
                         <motion.div
@@ -89,16 +89,13 @@ export default function Home() {
                             <div className="text-muted-foreground font-bold text-sm mb-0.5">
                                 {s.title}
                             </div>
-                            <div className="text-muted-foreground/50 text-xs">
-                                {s.desc}
-                            </div>
                         </motion.div>
                     ))}
                 </motion.div>
             </section>
 
             {/* ===== WHY SHAHRAZAD ===== */}
-            <section className="relative z-10 py-24 px-6 md:px-16 border-t border-foreground/5">
+            <section className="relative z-10 py-24 px-6 md:px-16">
                 <div className="max-w-4xl mx-auto">
                     <motion.h2
                         className="font-[family-name:var(--font-title)] text-2xl md:text-3xl mb-4"
@@ -106,7 +103,7 @@ export default function Home() {
                         whileInView={{ opacity: 1 }}
                         viewport={{ once: true }}
                     >
-                        for your Playgroup
+                        for Your Playgroup
                     </motion.h2>
                     <motion.p
                         className="text-muted-foreground/50 text-sm mb-12 max-w-lg"
@@ -114,9 +111,8 @@ export default function Home() {
                         whileInView={{ opacity: 1 }}
                         viewport={{ once: true }}
                     >
-                        Whether you&apos;re testing a new brew, running a
-                        Commander pod, or playing your drafted decks — Shahrazad
-                        handles it.
+                        I was fed up with the slow performance of other playtesters, and wanted an easy way to play with my friends.<br />
+                        It has everything you need and nothing that you don't.
                     </motion.p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-[1px] bg-white/5">
@@ -128,13 +124,13 @@ export default function Home() {
                             },
                             {
                                 icon: <Zap />,
-                                title: "Instant Actions",
-                                desc: "Every action resolves instantly — no waiting for servers.",
+                                title: "Optimized for Speed",
+                                desc: "Fast to join and even faster to play when you're in.",
                             },
                             {
                                 icon: <UserRoundX />,
-                                title: "No Barriers",
-                                desc: "No accounts, No downloads. Click a link and you're in.",
+                                title: "No Accounts",
+                                desc: "Click a link and you're in.",
                             },
                             {
                                 icon: <GithubIcon />,
@@ -162,10 +158,10 @@ export default function Home() {
                         ))}
                     </div>
                 </div>
-            </section>
+            </section >
 
             {/* ===== PRACTICE SOLO ===== */}
-            <section className="relative z-10 py-24 px-6 md:px-16 border-t border-white/5">
+            < section className="relative z-10 py-24 px-6 md:px-16" >
                 <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
                     <motion.div
                         initial={{ opacity: 0, x: -20 }}
@@ -173,9 +169,6 @@ export default function Home() {
                         viewport={{ once: true }}
                         transition={{ duration: 0.6 }}
                     >
-                        <span className="text-highlight/40 text-[10px] tracking-[0.4em] uppercase font-bold mb-4 block">
-                            Solo Mode
-                        </span>
                         <h2 className="font-[family-name:var(--font-title)] text-2xl md:text-3xl mb-4">
                             Practice made Easy
                         </h2>
@@ -186,8 +179,8 @@ export default function Home() {
                             Game can be{" "}
                             <span className="text-muted-foreground">
                                 saved and shared as a link
-                            </span>{" "}
-                            — send a specific board state to a friend, or
+                            </span>.
+                            Send a specific board state to a friend, or
                             bookmark a position to come back to later.
                         </p>
                         <Link href="/game/local">
@@ -235,19 +228,16 @@ export default function Home() {
                         </div>
                     </motion.div>
                 </div>
-            </section>
+            </section >
 
             {/* ===== PERFORMANCE / TECHNICAL ===== */}
-            <section className="relative z-10 py-24 px-6 md:px-16 border-t border-white/5">
+            < section className="relative z-10 py-24 px-6 md:px-16" >
                 <div className="max-w-4xl mx-auto">
                     <motion.div
                         initial={{ opacity: 0 }}
                         whileInView={{ opacity: 1 }}
                         viewport={{ once: true }}
                     >
-                        <span className="text-highlight/40 text-[10px] tracking-[0.4em] uppercase font-bold mb-4 block">
-                            Under the Hood
-                        </span>
                         <h2 className="font-[family-name:var(--font-title)] text-2xl md:text-3xl mb-4">
                             Built for Speed
                         </h2>
@@ -260,7 +250,7 @@ export default function Home() {
                                 value: "<80",
                                 unit: "bytes",
                                 label: "Action packet size",
-                                detail: "Game actions are serialized into tiny packets — smaller than this text.",
+                                detail: "Game actions are serialized into tiny packets smaller than this very text!",
                             },
                             {
                                 value: "~2",
@@ -277,7 +267,7 @@ export default function Home() {
                         ].map((stat, i) => (
                             <motion.div
                                 key={stat.label}
-                                className="bg-background p-6"
+                                className="bg-background p-6 hover:bg-highlight/[0.05] transition-colors duration-300"
                                 initial={{ opacity: 0, y: 15 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
@@ -326,10 +316,10 @@ export default function Home() {
                         ))}
                     </motion.div>
                 </div>
-            </section>
+            </section >
 
             {/* ===== OPEN SOURCE / GITHUB ===== */}
-            <section className="relative z-10 py-24 px-6 md:px-16 border-t border-foreground/5">
+            < section className="relative z-10 py-24 px-6 md:px-16" >
                 <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
                     {/* Github icon / visual */}
                     <motion.div
@@ -429,10 +419,10 @@ export default function Home() {
                         </a>
                     </motion.div>
                 </div>
-            </section>
+            </section >
 
             {/* ===== FINAL CTA — "Stop reading. Start playing." ===== */}
-            <section className="relative z-10 py-32 px-6 text-center border-t border-white/5">
+            < section className="relative z-10 py-32 px-6 text-center" >
                 <motion.h2
                     className="text-4xl md:text-6xl tracking-tight mb-8"
                     initial={{ opacity: 0, y: 15 }}
@@ -465,7 +455,7 @@ export default function Home() {
                 >
                     Not affiliated with Wizards of the Coast
                 </motion.p>
-            </section>
-        </div>
+            </section >
+        </div >
     );
 }
