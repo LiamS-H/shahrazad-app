@@ -69,18 +69,18 @@ export function GridCanvas() {
             }
 
             // Crosshairs
-            const cx = centerCol * cellSize;
-            const cy = centerRow * cellSize;
-            ctx.strokeStyle = `rgba(80, 180, 255, ${0.08 + Math.sin(time * 3) * 0.04})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(cx + cellSize / 2, 0);
-            ctx.lineTo(cx + cellSize / 2, canvas.height);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(0, cy + cellSize / 2);
-            ctx.lineTo(canvas.width, cy + cellSize / 2);
-            ctx.stroke();
+            // const cx = centerCol * cellSize;
+            // const cy = centerRow * cellSize;
+            // ctx.strokeStyle = `rgba(80, 180, 255, ${0.08 + Math.sin(time * 3) * 0.04})`;
+            // ctx.lineWidth = 1;
+            // ctx.beginPath();
+            // ctx.moveTo(cx + cellSize / 2, 0);
+            // ctx.lineTo(cx + cellSize / 2, canvas.height);
+            // ctx.stroke();
+            // ctx.beginPath();
+            // ctx.moveTo(0, cy + cellSize / 2);
+            // ctx.lineTo(canvas.width, cy + cellSize / 2);
+            // ctx.stroke();
 
             animationId = requestAnimationFrame(draw);
         };
