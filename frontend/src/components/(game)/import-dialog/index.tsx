@@ -80,7 +80,7 @@ export function ImportDialog({
             });
             try {
                 deck = (await deckPromise).cards;
-            } catch {}
+            } catch { }
         } else if (deckstr) {
             deck = importFromStr(deckstr);
             if (deck === undefined) {
@@ -167,7 +167,7 @@ export function ImportDialog({
                     </DialogTitle>
                     <DialogDescription className="flex flex-col">
                         <span>
-                            Deck string,{" "}
+                            Deck string or{" "}
                             <a
                                 className="font-bold"
                                 href="https://archidekt.com"
@@ -175,15 +175,17 @@ export function ImportDialog({
                             >
                                 Archidekt
                             </a>{" "}
-                            link, or{" "}
-                            <a
-                                className="font-bold"
-                                href="https://moxfield.com"
-                                target="_blank"
-                            >
-                                Moxfield
-                            </a>{" "}
-                            link supported.
+                            deck link supported.
+                        </span>
+                        <span className="italic text-muted-foreground/50">
+                            {/* <a */}
+                            {/*     className="font-bold" */}
+                            {/*     href="https://moxfield.com" */}
+                            {/*     target="_blank" */}
+                            {/* > */}
+                            {/*     Moxfield */}
+                            {/* </a> */}
+                            Moxfield deck link currently blocked by their firewall.
                         </span>
                     </DialogDescription>
                 </DialogHeader>
@@ -196,8 +198,8 @@ export function ImportDialog({
                     <Label htmlFor="deck-url">Link</Label>
                     <Input
                         id="deck-url"
-                        // placeholder="https://archidekt.com/decks/XXXX/XXXX"
-                        placeholder="https://moxfield.com/decks/XXXX"
+                        placeholder="https://archidekt.com/decks/XXXX/XXXX"
+                        // placeholder="https://moxfield.com/decks/XXXX"
                         onChange={(e) => {
                             setUrl(e.target.value);
                             urlRef.current = e.target.value;
@@ -227,8 +229,8 @@ export function ImportDialog({
                         {loading
                             ? "Loading..."
                             : isEmpty
-                              ? "Import"
-                              : "Import Without Replacing"}
+                                ? "Import"
+                                : "Import Without Replacing"}
                     </Button>
                     {!isEmpty && (
                         <Button
