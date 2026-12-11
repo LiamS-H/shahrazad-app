@@ -50,6 +50,61 @@ pub struct ShahrazadGameSettings {
 }
 
 impl ShahrazadGame {
+    fn remove_cards(&mut self, mut indices: Vec<usize>) {
+        if indices.is_empty() {
+            return;
+        }
+        indices.sort_unstable();
+        indices.dedup();
+
+        let mut old_ids: Vec<usize> = (0..self.cards.len()).collect();
+        for &card_id in indices.iter().rev() {
+            if card_id < self.cards.len() {
+                self.cards.remove(card_id);
+                old_ids.remove(card_id);
+            }
+        }
+
+        let old_to_new: HashMap<usize, usize> = old_ids
+            .iter()
+            .enumerate()
+            .map(|(new_id, &old_id)| (old_id, new_id))
+            .collect();
+
+        for zone in self.zones.iter_mut() {
+            zone.cards.retain_mut(|card| {
+                if let Some(&new_id) = old_to_new.get(&(card.0 as usize)) {
+                    *card = new_id.into();
+                    true
+                } else {
+                    false
+                }
+            });
+        }
+
+        self.card_count = self.cards.len();
+    }
+
+    fn collect_player_non_sideboard_cards(
+        &self,
+        player_id: ShahrazadPlaymatId,
+        sideboard_id: &ShahrazadZoneId,
+    ) -> (Vec<ShahrazadCardId>, Vec<ShahrazadCardId>) {
+        let mut cards = Vec::new();
+        let mut commanders = Vec::new();
+        for (card_id, card) in self.cards.iter().enumerate() {
+            if card.owner != player_id || card.location == *sideboard_id {
+                continue;
+            }
+            if card.commander {
+                commanders.push(card_id.into());
+            } else {
+                cards.push(card_id.into());
+            }
+        }
+        (cards, commanders)
+    }
+
     pub fn hash(&self) -> u64 {
         let mut state = SeaHasher::with_seeds(0, 0, 0, 0);
         (self.zone_count as u32).hash(&mut state);
@@ -518,36 +573,16 @@ impl ShahrazadGame {
                 Some(game)
             }
             ShahrazadAction::ClearBoard { player_id } => {
-                let mut remove: Vec<usize> = Vec::new();
-                for (card_id, card) in game.cards.iter().enumerate() {
-                    if card.owner == player_id {
-                        remove.push(card_id.clone());
-                    }
-                }
-                
-                let mut old_ids:Vec<_> = (0..game.cards.len()).collect();
-                for card_id in remove.iter().rev() {
-                    game.cards.remove(*card_id);
-                    old_ids.remove(*card_id);
-                }
-                let old_to_new: HashMap<usize,&usize> = old_ids.iter().enumerate().collect();
-                
-                let mut remove: Vec<usize> = Vec::new();
-                for zone in game.zones.iter_mut() {
-                    for (idx,card) in zone.cards.clone().iter().enumerate() {
-                        let Some(new) = old_to_new.get(&(card.0 as usize)) else {
-                            remove.push(card.0 as usize);
-                            continue;
-                        };
-                        zone.cards[idx] = (*new).clone().into();
-                    }
-                }
+                let remove: Vec<usize> = game
+                    .cards
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(card_id, card)| {
+                        (card.owner == player_id).then_some(card_id)
+                    })
+                    .collect();
 
-                game.card_count = game.cards.len();
-
-                for zone in game.zones.iter_mut() {
-                    zone.cards.retain(|card| !remove.contains(&(card.0 as usize)));
-                }
+                game.remove_cards(remove);
                 Some(game)
             }
             ShahrazadAction::Mulligan { player_id, seed } => {
@@ -608,12 +643,17 @@ impl ShahrazadGame {
                         game,
                     );
                 } else {
-                    ShahrazadGame::apply_action(
+                    if ShahrazadGame::apply_action(
                         ShahrazadAction::DeleteToken {
                             cards: cards.clone(),
                         },
                         game,
-                    );
+                    )
+                    .is_some()
+                    {
+                        (cards, commanders) = game
+                            .collect_player_non_sideboard_cards(player_id.clone(), &sideboard_id);
+                    }
 
                     ShahrazadGame::apply_action(
                         ShahrazadAction::CardZone {
@@ -673,32 +713,20 @@ impl ShahrazadGame {
                 let command_id = playmat.command.clone();
                 let sideboard_id = playmat.sideboard.clone();
 
-                let mut cards: Vec<ShahrazadCardId> = Vec::new();
-                let mut commanders: Vec<ShahrazadCardId> = Vec::new();
-                let mut sideboard: Vec<ShahrazadCardId> = Vec::new();
+                let (mut cards, mut commanders) =
+                    game.collect_player_non_sideboard_cards(player_id.clone(), &sideboard_id);
 
-                for (card_id, card) in game.cards.iter().enumerate() {
-                    if card.owner != player_id {
-                        continue;
-                    }
-
-                    if card.location == sideboard_id {
-                        sideboard.push(card_id.into());
-                        continue;
-                    };
-                    if card.commander {
-                        commanders.push(card_id.into());
-                        continue;
-                    }
-                    cards.push(card_id.into());
-                }
-
-                ShahrazadGame::apply_action(
+                if ShahrazadGame::apply_action(
                     ShahrazadAction::DeleteToken {
                         cards: cards.clone(),
                     },
                     game,
-                );
+                )
+                .is_some()
+                {
+                    (cards, commanders) =
+                        game.collect_player_non_sideboard_cards(player_id.clone(), &sideboard_id);
+                }
 
                 ShahrazadGame::apply_action(
                     ShahrazadAction::CardZone {
@@ -735,11 +763,7 @@ impl ShahrazadGame {
             ShahrazadAction::SendMessage { .. } => Some(game),
             ShahrazadAction::GameTerminated => None,
             ShahrazadAction::DeleteToken { cards } => {
-                let mut mutated = false;
-
-                let mut tokens = HashSet::new();
-                let mut zones = Vec::new();
-
+                let mut tokens = Vec::new();
                 for id in &cards {
                     let Some(card) = game.cards.get(id.0 as usize) else {
                         continue;
@@ -747,24 +771,14 @@ impl ShahrazadGame {
                     if !card.token {
                         continue;
                     }
-                    zones.push(card.location.clone());
-                    tokens.insert(id);
-                    mutated = true;
-                }
-                for id in &tokens {
-                    game.cards.remove(id.0 as usize);
+                    tokens.push(id.0 as usize);
                 }
 
-                for id in &zones {
-                    let Some(zone) = game.zones.get_mut(id.0 as usize) else {
-                        continue;
-                    };
-                    zone.cards.retain(|id| !tokens.contains(id));
-                }
-
-                if !mutated {
+                if tokens.is_empty() {
                     return None;
                 }
+
+                game.remove_cards(tokens);
                 return Some(game);
             }
             ShahrazadAction::SetSettings { settings } => {
